@@ -1,0 +1,49 @@
+name: Update xcas
+run-name: Update xcas to ${{ github.event.client_payload.version || inputs.version }}
+
+on:
+  repository_dispatch:
+    types: [update-tap-xcas]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published xcas version without the v prefix
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - run: python3 -B -m unittest discover -s scripts -p test_update_xcas.py
+      - name: Verify release and update formula
+        env:
+          VERSION: ${{ github.event.client_payload.version || inputs.version }}
+        run: |
+          for attempt in 1 2 3; do
+            base=$(git rev-parse HEAD)
+            python3 scripts/update_xcas.py "$VERSION"
+            if git diff --quiet -- Formula/xcas.rb; then
+              echo "No update needed"
+              exit 0
+            fi
+            ruby -c Formula/xcas.rb
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "xcas $VERSION" -- Formula/xcas.rb
+            if git push origin HEAD:main; then exit 0; fi
+
+            # Another formula may have landed. Revalidate the new base before retrying.
+            git fetch --depth=1 origin main
+            if git diff --quiet HEAD FETCH_HEAD -- Formula/xcas.rb; then exit 0; fi
+            [[ "$attempt" != 3 ]] || exit 1
+            [[ "$(git rev-parse FETCH_HEAD)" != "$base" ]] || exit 1
+            git switch --detach FETCH_HEAD
+          done
