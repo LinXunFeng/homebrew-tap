@@ -1,9 +1,9 @@
 class Xcas < Formula
   desc "Share Xcode compilation results across local builds"
   homepage "https://github.com/LinXunFeng/xcas"
-  url "https://github.com/LinXunFeng/xcas/releases/download/v0.2.0/xcas-macos.tar.gz"
-  version "0.2.0"
-  sha256 "28cfcf2c04efb3455f1356b32deef241ca7b2a11d96d3f115bf81b1372d83002"
+  url "https://github.com/LinXunFeng/xcas/releases/download/v0.3.0/xcas-macos.tar.gz"
+  version "0.3.0"
+  sha256 "af8b220143072aaf0940adc4431d3c9dafacbe34df55d06222eee8105f4058fc"
 
   depends_on macos: :ventura
 
