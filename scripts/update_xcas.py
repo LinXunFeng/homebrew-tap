@@ -1,4 +1,4 @@
-"""Update only the version and digest of the trusted xcas formula."""
+"""Verify each release against the trusted xcas formula before updating it."""
 
 import hashlib
 from pathlib import Path
@@ -38,6 +38,19 @@ def updated_formula(current, version):
     url = f"{base}/xcas-macos.tar.gz"
     digest = hashlib.sha256(download(url)).hexdigest()
     formula = current.replace(metadata[0], f'  url "{url}"\n  version "{version}"\n  sha256 "{digest}"')
+    # Keep the CLI-only formula usable until the first bundled archive is published.
+    if old == "0.5.0" and version == "0.6.0":
+        legacy = '    bin.install "xcas"\n  end\n\n  test do\n'
+        if formula.count(legacy) != 1:
+            raise ValueError("Unexpected pre-bundle install block")
+        formula = formula.replace(
+            legacy,
+            '    bin.install "xcas", "xcas-server", "xcas-proxy", "xcas.init.gradle"\n'
+            '  end\n\n  test do\n'
+            '    assert_predicate bin/"xcas-server", :executable?\n'
+            '    assert_predicate bin/"xcas-proxy", :executable?\n'
+            '    assert_predicate bin/"xcas.init.gradle", :file?\n',
+        )
     if formula.encode() != download(f"{base}/xcas.rb"):
         raise ValueError("Unexpected release formula or archive checksum")
     if version == old and formula != current:
